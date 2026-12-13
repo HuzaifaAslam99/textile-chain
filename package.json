@@ -1,0 +1,37 @@
+{
+  "name": "textile-chain",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "dev:webpack": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "demo": "next build && next start",
+    "seed": "node --env-file=.env.local scripts/seed.js",
+    "set-password": "node --env-file=.env.local scripts/set-password.js",
+    "rescore": "node --env-file=.env.local scripts/rescore.js",
+    "tamper": "node --env-file=.env.local scripts/tamper.js",
+    "test": "node --test \"tests/unit/**/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage \"tests/unit/**/*.test.js\"",
+    "test:integration": "node --env-file=.env.local --test --test-concurrency=1 \"tests/integration/**/*.test.js\"",
+    "test:e2e": "playwright test",
+    "integrity": "node --env-file=.env.local scripts/integrity.js"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "bcryptjs": "^2.4.3",
+    "jose": "^5.9.6",
+    "mongoose": "^8.8.0",
+    "next": "^15.1.0",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
