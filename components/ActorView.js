@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ROLE_LABELS, STAGES } from "@/lib/stages";
 import { BANDS } from "@/lib/insights";
-import { ScoreRing, BandChip, HistoryChart, JourneyBar, CertChip, Chip, kg, day } from "./Viz";
+import { ScoreScale, BandChip, HistoryChart, JourneyBar, CertChip, Chip, kg, day } from "./Viz";
 
 const RULE_TEXT = { defect_rate: "Defect or trash limit", grade_consistency: "Grade cannot improve", yield_ratio: "Yield within range", gsm_match: "GSM matches",
   receipt_weight: "Weight received matches weight sent", receipt_grade: "Grade received matches grade declared" };
@@ -28,13 +28,14 @@ export default function ActorView({ data, isMe }) {
         <div className="card">
           <div className="card-head"><h2>Reliability score</h2><span className="muted small">Module 4</span></div>
           <div className="score-row">
-            <ScoreRing score={score?.score ?? null} size={150} />
+            <span className="score-hero-num">{score?.score ?? "-"}<span className="score-hero-sub">out of 100</span></span>
             <div className="score-facts">
               <BandChip band={band} />
               {score?.total ? <div><strong>{score.passed} of {score.total}</strong> counted {score.total === 1 ? "record" : "records"} in this account's favour</div> : <div>Starting score: the average across all accounts</div>}
               {change != null && <div className="muted">{change === 0 ? "Unchanged by the latest entry" : `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} after the latest entry`}</div>}
             </div>
           </div>
+          <ScoreScale score={score?.score ?? null} />
           <dl className="facts">
             <div><dt>Entries recorded</dt><dd>{entries.length}</dd></div>
             <div><dt>Blocked entries</dt><dd className={blocked ? "bad-text" : ""}>{blocked}</dd></div>

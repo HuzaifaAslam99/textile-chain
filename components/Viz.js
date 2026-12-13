@@ -1,7 +1,7 @@
 // Small server-rendered visuals shared by the dashboards, batch list and profile.
 // Colour carries meaning only: green passed, red failed or blocked, amber waiting.
 import { STATUS_TEXT } from "@/lib/certificate";
-import { band as bandOf } from "@/lib/insights";
+import { band as bandOf, BANDS } from "@/lib/insights";
 
 const CERT_TONE = { cleared: "good", not_recommended: "warn", disputed: "warn", revoked: "bad", not_issued: "neutral" };
 const BAND_TONE = { high: "good", consistent: "warn", review: "bad", none: "neutral" };
@@ -118,3 +118,54 @@ export function HistoryChart({ history, height = 230 }) {
 
 export const kg = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} kg`;
 export const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+// The score on its band scale: Needs Review, Consistent, Highly Reliable.
+// The marker is the score now; a faint marker shows the score before the last change.
+export function ScoreScale({ score, previous }) {
+  const high = BANDS[0].min, mid = BANDS[1].min;
+  const showBefore = previous != null && score != null && previous !== score;
+  const close = showBefore && Math.abs(previous - score) < 8; // labels would collide
+  return (
+    <div className="scale" role="img" aria-label={score == null ? "No score yet" : `Score ${score} on the band scale${showBefore ? `, ${previous} before the last change` : ""}`}>
+      <div className="scale-track">
+        <span className="scale-review" style={{ width: `${mid}%` }} />
+        <span className="scale-consistent" style={{ width: `${high - mid}%` }} />
+        <span className="scale-high" style={{ width: `${100 - high}%` }} />
+      </div>
+      <div className="scale-marks" aria-hidden="true">
+        {showBefore && <><span className="scale-mark is-before" style={{ left: `${previous}%` }} />{!close && <span className="scale-label is-before" style={{ left: `${previous}%` }}>{previous}</span>}</>}
+        {score != null && <><span className="scale-mark" style={{ left: `${score}%` }} /><span className="scale-label" style={{ left: `${score}%` }}>{score}</span></>}
+      </div>
+      <div className="scale-key" aria-hidden="true">
+        <span style={{ width: `${mid}%` }}>{BANDS[2].label}</span>
+        <span style={{ width: `${high - mid}%` }}>{BANDS[1].label}</span>
+        <span style={{ width: `${100 - high}%`, textAlign: "right" }}>{high}+</span>
+      </div>
+    </div>
+  );
+}
+
+// A value against its allowed range, such as conversion yield (0.70 to 1.00).
+export function RangeBar({ value, lo, hi, label }) {
+  const max = Math.max(hi * 1.2, value * 1.05);
+  const at = (v) => `${Math.min(100, (v / max) * 100)}%`;
+  const ok = value >= lo && value <= hi;
+  return (
+    <div className="range" role="img" aria-label={label}>
+      <div className="range-track">
+        <span className="range-zone" style={{ left: at(lo), width: `calc(${at(hi)} - ${at(lo)})` }} />
+        <span className={`range-needle ${ok ? "" : "is-bad"}`} style={{ left: at(value) }} />
+      </div>
+      <div className="range-key"><span>0%</span><span>Allowed {Math.round(lo * 100)}% to {Math.round(hi * 100)}%</span></div>
+    </div>
+  );
+}
+
+// Where an actor sits in the chain: Farm, Mill, Manufacturer, Importer.
+export function ChainPath({ stages, at }) {
+  return (
+    <ol className="chain-path" aria-label={`Your place in the chain: stage ${at + 1} of ${stages.length}`}>
+      {stages.map((s, i) => <li key={s.key} className={i === at ? "is-you" : i < at ? "is-before" : ""}>{i === at ? `${s.label}, you` : s.label}</li>)}
+    </ol>
+  );
+}

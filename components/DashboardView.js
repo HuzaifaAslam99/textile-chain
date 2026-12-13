@@ -1,29 +1,30 @@
 import Link from "next/link";
 import { STAGES, ROLE_LABELS } from "@/lib/stages";
-import { BANDS } from "@/lib/insights";
 import EntryForm from "./EntryForm";
-import { ScoreRing, PercentRing, BandChip, CertChip, JourneyBar, ScoreMeter, SplitBar, kg, day } from "./Viz";
+import { BandChip, CertChip, JourneyBar, ScoreMeter, SplitBar, ScoreScale, RangeBar, ChainPath, kg, day } from "./Viz";
 import { ago } from "@/lib/insights";
 import { DASHBOARD_SUB } from "@/lib/copy";
 
 const SUB = DASHBOARD_SUB;
 
-function ScoreCard({ actorId, score, band, change, previous, title = "Reliability score" }) {
+// The reliability score, shown in the indigo band at the top of the dashboard.
+function BandScore({ actorId, score, band, change, previous }) {
+  const n = score?.score ?? null;
   return (
-    <div className="card">
-      <div className="card-head"><h2>{title}</h2><Link href={`/actors/${actorId}`} className="small">Details</Link></div>
-      <div className="score-row">
-        <ScoreRing score={score?.score ?? null} />
-        <div className="score-facts">
-          <BandChip band={band} />
-          {score?.total ? <div><strong>{score.passed} of {score.total}</strong> {score.total === 1 ? "record" : "records"} counted in your favour</div> : <div>Starting score: the average across all accounts, until you have records</div>}
-          {change != null && change !== 0 && <div className="muted">{change > 0 ? "Up" : "Down"} {Math.abs(change)} at the last change, from {previous}</div>}
-          {score?.upheldDisputes > 0 && <div className="bad-text">{score.upheldDisputes} upheld {score.upheldDisputes === 1 ? "dispute counts" : "disputes count"} against you</div>}
-          {score?.receiptMismatches > 0 && <div className="bad-text">{score.receiptMismatches} receipt {score.receiptMismatches === 1 ? "mismatch counts" : "mismatches count"} against you</div>}
-        </div>
+    <section className="band-score" aria-labelledby="band-score-title">
+      <div className="band-score-head"><h2 id="band-score-title">Reliability score</h2><BandChip band={band} /></div>
+      <div className="band-score-figure">
+        <span className="band-score-num">{n ?? "-"}</span>
+        <span className="band-score-sub">out of 100{change != null && change !== 0 && <><br /><span className={change > 0 ? "up" : "down"}>{change > 0 ? "Up" : "Down"} {Math.abs(change)}</span> from {previous}</>}</span>
       </div>
-      <div className="card-foot">Bands: {BANDS.map((b, i) => `${i === BANDS.length - 1 ? `below ${BANDS[i - 1].min}` : i === 0 ? `${b.min} and above` : `${b.min} to ${BANDS[i - 1].min - 1}`} ${b.label}`).join(", ")}.</div>
-    </div>
+      <ScoreScale score={n} previous={change ? previous : null} />
+      <dl className="band-score-facts">
+        {score?.total ? <div><dt>Records in your favour</dt><dd>{score.passed} of {score.total}</dd></div> : <div><dt>Starting score: the average across all accounts, until you have records</dt><dd /></div>}
+        {score?.upheldDisputes > 0 && <div className="is-bad"><dt>{score.upheldDisputes === 1 ? "Upheld dispute" : "Upheld disputes"} against you</dt><dd>{score.upheldDisputes}</dd></div>}
+        {score?.receiptMismatches > 0 && <div className="is-bad"><dt>{score.receiptMismatches === 1 ? "Receipt mismatch" : "Receipt mismatches"} against you</dt><dd>{score.receiptMismatches}</dd></div>}
+      </dl>
+      <Link href={`/actors/${actorId}`} className="band-link">See how the score was worked out</Link>
+    </section>
   );
 }
 
@@ -31,7 +32,7 @@ function WaitingCard({ waiting, current, myStage, role }) {
   const prevLabel = STAGES[myStage - 1].label.toLowerCase();
   return (
     <div className="card">
-      <div className="card-head"><h2>Waiting for you <span className="count">{waiting.length}</span></h2></div>
+      <div className="card-head"><h2>Waiting for you</h2><span className="card-figure">{waiting.length}</span></div>
       {waiting.length === 0
         ? <p className="muted small">Nothing waiting. A batch appears here when the {prevLabel} sends it to you by name.</p>
         : (
@@ -51,20 +52,27 @@ function WaitingCard({ waiting, current, myStage, role }) {
   );
 }
 
-function YieldCard({ yieldAvg, range, myStage }) {
+function YieldCard({ yieldAvg, range, myStage, rows = [] }) {
   const pct = yieldAvg ? Math.round(yieldAvg.value * 100) : null;
-  const ok = yieldAvg && yieldAvg.value >= range[0] && yieldAvg.value <= range[1];
+  const recent = rows.filter((r) => r.yield != null).slice(0, 5);
+  const max = Math.max(range[1] * 1.2, ...recent.map((r) => r.yield * 1.05));
+  const at = (v) => `${Math.min(100, (v / max) * 100)}%`;
   return (
     <div className="card">
-      <div className="card-head"><h2>Conversion yield</h2></div>
-      <div className="score-row">
-        {pct != null && <PercentRing value={pct} ok={ok} />}
-        <div className="score-facts">
-          {pct == null && <div className="muted">Shown after your first entry.</div>}
-          <div>{yieldAvg ? `Average output from input over your last ${yieldAvg.count} ${yieldAvg.count === 1 ? "entry" : "entries"}` : "Output divided by what the previous stage sent"}</div>
-          <div className="muted small">Allowed range {Math.round(range[0] * 100)}% to {Math.round(range[1] * 100)}%. Above {Math.round(range[1] * 100)}% means more {myStage === 1 ? "yarn and fabric than the cotton could give" : "output than the input could give"}.</div>
-        </div>
-      </div>
+      <div className="card-head"><h2>Conversion yield</h2>{pct != null && <span className="card-figure">{pct}%</span>}</div>
+      {pct != null && <RangeBar value={yieldAvg.value} lo={range[0]} hi={range[1]} label={`Average yield ${pct}%, allowed ${Math.round(range[0] * 100)}% to ${Math.round(range[1] * 100)}%`} />}
+      {recent.length > 1 && (
+        <ul className="yield-list" aria-label="Yield of your latest entries">
+          {recent.map((r) => (
+            <li key={`${r.batchId}-${r.seq}`}>
+              <Link href={`/batches/${r.batchId}`} className="mono">{r.batchId.slice(-5)}</Link>
+              <span className="yield-track"><span className="yield-zone" style={{ left: at(range[0]), width: `calc(${at(range[1])} - ${at(range[0])})` }} /><span className={`yield-fill ${r.yield < range[0] || r.yield > range[1] ? "is-bad" : ""}`} style={{ width: at(r.yield) }} /></span>
+              <span className="yield-num">{r.yield.toFixed(2)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted small">{yieldAvg ? `Average output from input over your last ${yieldAvg.count} ${yieldAvg.count === 1 ? "entry" : "entries"}. ` : "Shown after your first entry: output divided by what the previous stage sent. "}Above {Math.round(range[1] * 100)}% means more {myStage === 1 ? "yarn and fabric than the cotton could give" : "output than the input could give"}.</p>
     </div>
   );
 }
@@ -225,22 +233,51 @@ export function VerifyFirst({ status, myStage }) {
   );
 }
 
+// The three or four figures in the band, by role.
+function bandStats(role, myStage, data) {
+  const rows = data.rows || [];
+  const cleared = rows.filter((r) => r.certStatus === "cleared").length;
+  if (myStage === 0) return [
+    { label: "lots registered", value: data.counts.lots },
+    { label: "kg recorded", value: Math.round(data.counts.kg).toLocaleString("en-US") },
+    { label: "reached the importer", value: data.counts.complete, of: data.counts.lots || null },
+  ];
+  if (role === "importer") return [
+    { label: "waiting for you", value: data.waiting.length },
+    { label: "cleared for payment", value: data.certCounts.cleared },
+    { label: "payment not recommended", value: data.certCounts.notRecommended },
+  ];
+  return [
+    { label: "waiting for you", value: data.waiting.length },
+    { label: "conversion yield", value: data.yieldAvg ? `${Math.round(data.yieldAvg.value * 100)}%` : "-" },
+    { label: "cleared for payment", value: cleared, of: rows.length || null },
+  ];
+}
+
 export default function DashboardView({ session, data, verification = "verified" }) {
   const { myStage } = data;
   const canTrade = verification === "verified";
   const role = session.role;
-  const stage = STAGES[myStage];
   const first = session.name.split(" ")[0];
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <p className="kicker">Stage {myStage + 1} of {STAGES.length}, {stage.label.toLowerCase()}</p>
-          <h1>{myStage === 0 ? `Welcome back, ${first}` : session.name}</h1>
-          <p className="muted">{SUB[role]}</p>
+      <header className="page-head band-dash">
+        <div className="band-main">
+          <ChainPath stages={STAGES} at={myStage} />
+          <div>
+            <h1>{myStage === 0 ? `Welcome back, ${first}` : session.name}</h1>
+            <p className="muted">{SUB[role]}</p>
+          </div>
+          <dl className="band-stats">
+            {bandStats(role, myStage, data).map((st) => <div key={st.label}><dt>{st.label}</dt><dd>{st.value}{st.of != null && <span> of {st.of}</span>}</dd></div>)}
+          </dl>
+          {canTrade && (myStage === 0 || data.current) && (
+            <div className="head-actions">
+              {myStage === 0 ? <a href="#register" className="btn">Register a lot</a> : <a href="#record" className="btn">Record {data.current.batchId}</a>}
+            </div>
+          )}
         </div>
-        {canTrade && myStage === 0 && <a href="#register" className="btn">Register a lot</a>}
-        {canTrade && myStage > 0 && data.current && <a href="#record" className="btn">Record {data.current.batchId}</a>}
+        <BandScore actorId={session.actorId} score={data.score} band={data.band} change={data.change} previous={data.previous} />
       </header>
 
       {role === "importer" && data.blockedToMe.map((b) => (
@@ -250,25 +287,15 @@ export default function DashboardView({ session, data, verification = "verified"
         </div>
       ))}
 
-      {role === "importer" && (
-        <section className="tiles">
-          <div className="tile tile-good"><div className="tile-label">Cleared for payment</div><div className="tile-num">{data.certCounts.cleared}</div><div className="tile-sub">{kg(data.certCounts.clearedKg)} received</div></div>
-          <div className="tile tile-warn"><div className="tile-label">Payment not recommended</div><div className="tile-num">{data.certCounts.notRecommended}</div><div className="tile-sub">a condition is not met</div></div>
-          <div className={`tile ${data.certCounts.invalid ? "tile-bad" : ""}`}><div className="tile-label">Invalid records</div><div className="tile-num">{data.certCounts.invalid}</div><div className="tile-sub">{data.certCounts.invalid ? "a chain failed its integrity check" : "every chain verified on this visit"}</div></div>
-          <div className="tile"><div className="tile-label">Sent to you, waiting</div><div className="tile-num">{data.waiting.length}</div><div className="tile-sub">{data.waiting.length ? <a href="#record">Record receipt</a> : "nothing to record"}</div></div>
-        </section>
+      {role === "importer" && data.certCounts.invalid > 0 && (
+        <div className="banner banner-bad" role="alert"><div><strong>{data.certCounts.invalid} {data.certCounts.invalid === 1 ? "record failed" : "records failed"} the integrity check.</strong> A chain was changed after it was signed, so its certificate is revoked.</div></div>
       )}
 
-      <section className="grid-3">
+      <section className="grid-2">
         {myStage === 0 ? (
           <>
-            <ScoreCard actorId={session.actorId} score={data.score} band={data.band} change={data.change} previous={data.previous} />
             <div className="card">
-              <div className="card-head"><h2>Lots so far</h2></div>
-              <div className="stat-pair">
-                <div><div className="stat-num">{data.counts.lots}</div><div className="muted small">lots registered</div></div>
-                <div><div className="stat-num">{Math.round(data.counts.kg).toLocaleString("en-US")}</div><div className="muted small">kg recorded</div></div>
-              </div>
+              <div className="card-head"><h2>Lots by outcome</h2><span className="card-figure">{data.counts.lots}</span></div>
               <SplitBar label="Lots by outcome" parts={[
                 { n: data.counts.complete, tone: "good", label: "reached the importer" },
                 { n: data.counts.progress, tone: "soft", label: "in progress" },
@@ -294,11 +321,9 @@ export default function DashboardView({ session, data, verification = "verified"
           </>
         ) : (
           <>
-            <WaitingCard waiting={data.waiting} current={data.current} myStage={myStage} role={role} />
-            {role === "importer"
-              ? <Activity items={data.activity} />
-              : <YieldCard yieldAvg={data.yieldAvg} range={data.yieldRange} myStage={myStage} />}
-            <ScoreCard actorId={session.actorId} score={data.score} band={data.band} change={data.change} previous={data.previous} title="Your reliability score" />
+            {data.waiting.length > 0 && <WaitingCard waiting={data.waiting} current={data.current} myStage={myStage} role={role} />}
+            {role !== "importer" && <YieldCard yieldAvg={data.yieldAvg} range={data.yieldRange} myStage={myStage} rows={data.rows} />}
+            {(role === "importer" || !data.waiting.length) && <Activity items={data.activity} />}
           </>
         )}
       </section>
@@ -320,9 +345,8 @@ export default function DashboardView({ session, data, verification = "verified"
 
       <EntriesTable rows={data.rows} myStage={myStage} />
 
-      {myStage > 0 && (role === "importer"
-        ? <SupplierTable suppliers={data.suppliers} myStage={myStage} />
-        : <><SupplierTable suppliers={data.suppliers} myStage={myStage} /><Activity items={data.activity} wide /></>)}
+      {myStage > 0 && <SupplierTable suppliers={data.suppliers} myStage={myStage} />}
+      {myStage > 0 && role !== "importer" && data.waiting.length > 0 && <Activity items={data.activity} wide />}
     </div>
   );
 }

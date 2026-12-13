@@ -19,18 +19,20 @@ export default function Sidebar({ session, roleName, verified }) {
   return (
     <aside className="sidebar">
       <Link href="/" className="side-brand">Textile Chain</Link>
-      <div className="side-who">
-        <div className="side-name">{session.name}</div>
-        <div className="side-role">{roleName}</div>
-        <div className="side-id"><span className="mono">{session.actorId}</span>{session.role !== "admin" && verified !== null && <span className={verified === "verified" ? "side-ok" : verified === "rejected" ? "side-bad" : "side-wait"}>{STATUS[verified]}</span>}</div>
-      </div>
       <nav aria-label="Main" className="side-nav">
         {links.map((l) => {
           const on = path === l.href || (l.href !== "/" && path.startsWith(l.href + "/")) || (l.href === "/batches" && path.startsWith("/batches"));
           return <Link key={l.href} href={l.href} aria-current={on ? "page" : undefined}>{l.label}</Link>;
         })}
       </nav>
-      <div className="side-foot"><LogoutButton /></div>
+      <div className="side-foot">
+        <div className="side-who">
+          <div className="side-name">{session.name}</div>
+          <div className="side-role">{roleName}</div>
+          <div className="side-id"><span className="mono">{session.actorId}</span>{session.role !== "admin" && verified !== null && <span className={verified === "verified" ? "side-ok" : verified === "rejected" ? "side-bad" : "side-wait"}>{STATUS[verified]}</span>}</div>
+        </div>
+        <LogoutButton />
+      </div>
     </aside>
   );
 }
