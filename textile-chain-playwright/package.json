@@ -1,0 +1,31 @@
+{
+  "name": "textile-chain-playwright",
+  "version": "1.0.0",
+  "description": "Automated testing framework for Textile Chain using Playwright",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:api": "playwright test --project=api",
+    "test:visual": "playwright test --grep @visual --project=chromium",
+    "test:visual:update": "playwright test --grep @visual --project=chromium --update-snapshots",
+    "test:responsive": "playwright test --grep @responsive",
+    "test:headed": "playwright test --project=chromium --headed",
+    "codegen": "playwright codegen https://textile-chain.vercel.app/login",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^22.0.0",
+    "dotenv": "^16.4.5"
+  },
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

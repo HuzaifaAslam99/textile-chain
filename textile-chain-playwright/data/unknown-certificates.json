@@ -1,0 +1,5 @@
+[
+  { "case": "batch ID format", "id": "TC-00000000-XXXXX" },
+  { "case": "certificate number format", "id": "0000-0000-0000-0000" },
+  { "case": "random text", "id": "not-a-real-number" }
+]

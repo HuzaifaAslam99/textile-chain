@@ -1,0 +1,7 @@
+[
+  { "role": "farmer", "label": "Farmer" },
+  { "role": "mill", "label": "Textile mill" },
+  { "role": "maker", "label": "Manufacturer" },
+  { "role": "importer", "label": "Importer" },
+  { "role": "admin", "label": "Administrator" }
+]

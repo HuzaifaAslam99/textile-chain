@@ -1,0 +1,7 @@
+[
+  { "case": "empty actor ID and password", "actorId": "", "password": "" },
+  { "case": "unknown actor ID", "actorId": "no-such-actor-999", "password": "wrong-pass-1" },
+  { "case": "known actor ID, wrong password", "actorId": "farmer1", "password": "definitely-wrong" },
+  { "case": "SQL-style input", "actorId": "' OR '1'='1", "password": "' OR '1'='1" },
+  { "case": "very long actor ID", "actorId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "password": "x" }
+]
